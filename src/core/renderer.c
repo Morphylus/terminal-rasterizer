@@ -80,7 +80,7 @@ void look_at(Mat4f *mat, const Vec3f from, const Vec3f target, const Vec3f up) {
   m[3][3] = 1.f;
 }
 
-Vec2i get_pixel_coords(const Vec3f *vertex, const Renderer *renderer) {
+Vec2f get_pixel_coords(const Vec3f *vertex, const Renderer *renderer) {
   const Window *window = renderer->window;
 
   Vec4f camera_coords;
@@ -97,9 +97,9 @@ Vec2i get_pixel_coords(const Vec3f *vertex, const Renderer *renderer) {
   screen_coords[2] /= w;
   screen_coords[3] /= w;
 
-  Vec2i raster_coords = {
-      .x = (int32_t)((screen_coords[0] + 1.f) * 0.5 * window->width),
-      .y = (int32_t)((screen_coords[1] + 1.f) * 0.5 * window->height)};
+  Vec2f raster_coords = {.x = ((screen_coords[0] + 1.f) * 0.5 * window->width),
+                         .y =
+                             ((screen_coords[1] + 1.f) * 0.5 * window->height)};
 
   return raster_coords;
 }
@@ -132,6 +132,20 @@ void draw_line(const Vec2i *raster_coords, uint32_t *image_buffer, Vec2i p0,
   }
 }
 
+float edge_function(const Vec2f *v0, const Vec2f *v1, const Vec2f *p) {
+  return (p->x - v0->x) * (v1->y - v0->y) - (p->y - v0->y) * (v1->x - v0->x);
+}
+
+Vec3f barycentric_coordinates(const Vec2f *v0, const Vec2f *v1, const Vec2f *v2,
+                              const Vec2f *p) {
+  float area = edge_function(v0, v1, v2);
+  float w0 = edge_function(v1, v2, p);
+  float w1 = edge_function(v2, v0, p);
+  float w2 = edge_function(v0, v1, p);
+
+  return (Vec3f){.x = w0 / area, .y = w1 / area, .z = w2 / area};
+}
+
 void draw_wire(const OBJ *obj, const Vec2i *raster_coords, Renderer *renderer) {
   for (int i = 0; i < obj->n_faces; i++) {
     Vec3i face = obj->face_indices[i];
@@ -142,6 +156,24 @@ void draw_wire(const OBJ *obj, const Vec2i *raster_coords, Renderer *renderer) {
     draw_line(raster_coords, renderer->main_buffer, v0, v1, renderer->window);
     draw_line(raster_coords, renderer->main_buffer, v0, v2, renderer->window);
     draw_line(raster_coords, renderer->main_buffer, v1, v2, renderer->window);
+  }
+}
+
+void draw_surface(const OBJ *obj, const Vec2f *raster_coords,
+                  Renderer *renderer) {
+  for (int x = 0; x < renderer->window->width; x++) {
+    for (int y = 0; y < renderer->window->height; y++) {
+      for (int i = 0; i < obj->n_faces; i++) {
+        Vec3i face = obj->face_indices[i];
+        Vec3f b_coords = barycentric_coordinates(
+            &raster_coords[face.x], &raster_coords[face.y],
+            &raster_coords[face.z], &(Vec2f){.x = x, .y = y});
+
+        if (b_coords.x >= 0 && b_coords.y >= 0 && b_coords.z >= 0) {
+          renderer->main_buffer[x + y * renderer->window->width] = 0x00ff0000;
+        }
+      }
+    }
   }
 }
 
@@ -188,7 +220,7 @@ void draw_frame_diff(Renderer *renderer) {
 }
 
 void draw_obj(Renderer *renderer, OBJ *obj) {
-  Vec2i *raster_coords = (Vec2i *)malloc(obj->n_vertices * sizeof(Vec2i));
+  Vec2f *raster_coords = (Vec2f *)malloc(obj->n_vertices * sizeof(Vec2f));
   set_projection_matrix(renderer->projection_matrix, renderer->camera);
   world_to_camera(renderer->world_to_camera, renderer->camera);
 
@@ -196,7 +228,8 @@ void draw_obj(Renderer *renderer, OBJ *obj) {
     raster_coords[i] = get_pixel_coords(&obj->vertices[i], renderer);
   }
 
-  draw_wire(obj, raster_coords, renderer);
+  // draw_wire(obj, raster_coords, renderer);
+  draw_surface(obj, raster_coords, renderer);
   draw_frame_diff(renderer);
 
   free(raster_coords);
