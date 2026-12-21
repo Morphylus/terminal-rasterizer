@@ -191,16 +191,17 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
         if (b_coords.x < 0 || b_coords.y < 0 || b_coords.z < 0)
           continue;
 
-        float depth = (1.f / raster_coords[face.x].z) * b_coords.x +
-                      (1.f / raster_coords[face.y].z) * b_coords.y +
-                      (1.f / raster_coords[face.z].z) * b_coords.z;
+        float depth = raster_coords[face.x].z * b_coords.x +
+                      raster_coords[face.y].z * b_coords.y +
+                      raster_coords[face.z].z * b_coords.z;
 
-        float MAX_DEPTH = -2.f;
+        uint32_t color = interpolate_color(obj, face, b_coords);
 
-        if (renderer->depth_buffer[x + y * renderer->window->width] < depth) {
-          renderer->main_buffer[x + y * renderer->window->width] =
-              interpolate_color(obj, face, b_coords);
-          renderer->depth_buffer[x + y * renderer->window->width] = depth;
+        size_t index = x + y * renderer->window->width;
+
+        if (renderer->depth_buffer[index] < depth) {
+          renderer->main_buffer[index] = color;
+          renderer->depth_buffer[index] = depth;
         }
       }
     }
