@@ -74,6 +74,10 @@ Vec3f normalize(const Vec3f in) {
   return (Vec3f){.x = in.x / len, .y = in.y / len, .z = in.z / len};
 }
 
+Vec3f add(const Vec3f a, const Vec3f b) {
+  return (Vec3f){.x = a.x + b.x, .y = a.y + b.y, .z = a.z + b.z};
+}
+
 Vec3f sub(const Vec3f a, const Vec3f b) {
   return (Vec3f){.x = a.x - b.x, .y = a.y - b.y, .z = a.z - b.z};
 }
@@ -82,6 +86,14 @@ Vec3f cross(const Vec3f a, const Vec3f b) {
   return (Vec3f){.x = a.y * b.z - a.z * b.y,
                  .y = a.z * b.x - b.z * a.x,
                  .z = a.x * b.y - a.y * b.x};
+}
+
+Vec3f scalar_mul(const Vec3f vec, const float s) {
+  return (Vec3f){.x = vec.x * s, .y = vec.y * s, .z = vec.z * s};
+}
+
+float dot(const Vec3f a, const Vec3f b) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
 Mat4f rotation_matrix(const Vec3f r, const Vec3f pos) {

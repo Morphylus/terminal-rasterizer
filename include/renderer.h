@@ -40,6 +40,7 @@ typedef struct Renderer {
   const Window *window;
   uint32_t *main_buffer;
   uint32_t *alt_buffer;
+  float *depth_buffer;
   bool is_first_draw;
   Mat4f *world_to_camera;
   Mat4f *projection_matrix;

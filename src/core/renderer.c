@@ -1,5 +1,6 @@
 #include "renderer.h"
 #include "vec.h"
+#include <float.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -21,6 +22,12 @@ Renderer *Renderer_Init(const Camera *camera, const Window *window) {
       (uint32_t *)calloc(window->width * window->height, sizeof(uint32_t));
   uint32_t *frame_buffer_b =
       (uint32_t *)calloc(window->width * window->height, sizeof(uint32_t));
+  float *depth_buffer =
+      (float *)calloc(window->width * window->height, sizeof(float));
+
+  for (size_t i = 0; i < window->width * window->height; i++) {
+    depth_buffer[i] = -FLT_MAX;
+  }
 
   renderer->camera = camera;
   renderer->is_first_draw = true;
@@ -28,6 +35,7 @@ Renderer *Renderer_Init(const Camera *camera, const Window *window) {
   renderer->projection_matrix = projection_matrix;
   renderer->main_buffer = frame_buffer_a;
   renderer->alt_buffer = frame_buffer_b;
+  renderer->depth_buffer = depth_buffer;
   renderer->window = window;
 
   return renderer;
@@ -39,6 +47,7 @@ void Renderer_Deinit(Renderer *renderer) {
     free(renderer->alt_buffer);
     free(renderer->world_to_camera);
     free(renderer->projection_matrix);
+    free(renderer->depth_buffer);
     free(renderer);
   }
 }
@@ -80,7 +89,7 @@ void look_at(Mat4f *mat, const Vec3f from, const Vec3f target, const Vec3f up) {
   m[3][3] = 1.f;
 }
 
-Vec2f get_pixel_coords(const Vec3f *vertex, const Renderer *renderer) {
+Vec3f get_pixel_coords(const Vec3f *vertex, const Renderer *renderer) {
   const Window *window = renderer->window;
 
   Vec4f camera_coords;
@@ -94,12 +103,11 @@ Vec2f get_pixel_coords(const Vec3f *vertex, const Renderer *renderer) {
   mul_mat_vec4f(&screen_coords, renderer->projection_matrix, &camera_coords);
   screen_coords[0] /= w;
   screen_coords[1] /= w;
-  screen_coords[2] /= w;
   screen_coords[3] /= w;
 
-  Vec2f raster_coords = {.x = ((screen_coords[0] + 1.f) * 0.5 * window->width),
-                         .y =
-                             ((screen_coords[1] + 1.f) * 0.5 * window->height)};
+  Vec3f raster_coords = {.x = ((screen_coords[0] + 1.f) * 0.5 * window->width),
+                         .y = ((screen_coords[1] + 1.f) * 0.5 * window->height),
+                         .z = -screen_coords[2]};
 
   return raster_coords;
 }
@@ -132,12 +140,12 @@ void draw_line(const Vec2i *raster_coords, uint32_t *image_buffer, Vec2i p0,
   }
 }
 
-float edge_function(const Vec2f *v0, const Vec2f *v1, const Vec2f *p) {
+float edge_function(const Vec3f *v0, const Vec3f *v1, const Vec3f *p) {
   return (p->x - v0->x) * (v1->y - v0->y) - (p->y - v0->y) * (v1->x - v0->x);
 }
 
-Vec3f barycentric_coordinates(const Vec2f *v0, const Vec2f *v1, const Vec2f *v2,
-                              const Vec2f *p) {
+Vec3f barycentric_coordinates(const Vec3f *v0, const Vec3f *v1, const Vec3f *v2,
+                              const Vec3f *p) {
   float area = edge_function(v0, v1, v2);
   float w0 = edge_function(v1, v2, p);
   float w1 = edge_function(v2, v0, p);
@@ -159,7 +167,18 @@ void draw_wire(const OBJ *obj, const Vec2i *raster_coords, Renderer *renderer) {
   }
 }
 
-void draw_surface(const OBJ *obj, const Vec2f *raster_coords,
+uint32_t interpolate_color(const OBJ *obj, const Vec3i face,
+                           const Vec3f b_coords) {
+  Vec3f c0 = scalar_mul(obj->vertex_colors[face.x], b_coords.x);
+  Vec3f c1 = scalar_mul(obj->vertex_colors[face.y], b_coords.y);
+  Vec3f c2 = scalar_mul(obj->vertex_colors[face.z], b_coords.z);
+
+  Vec3f color_vec = add(add(c0, c1), c2);
+  return (uint8_t)color_vec.x << 24 | (uint8_t)color_vec.y << 16 |
+         (uint8_t)color_vec.z << 8;
+}
+
+void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
                   Renderer *renderer) {
   for (int x = 0; x < renderer->window->width; x++) {
     for (int y = 0; y < renderer->window->height; y++) {
@@ -167,10 +186,21 @@ void draw_surface(const OBJ *obj, const Vec2f *raster_coords,
         Vec3i face = obj->face_indices[i];
         Vec3f b_coords = barycentric_coordinates(
             &raster_coords[face.x], &raster_coords[face.y],
-            &raster_coords[face.z], &(Vec2f){.x = x, .y = y});
+            &raster_coords[face.z], &(Vec3f){.x = x, .y = y, .z = 0.f});
 
-        if (b_coords.x >= 0 && b_coords.y >= 0 && b_coords.z >= 0) {
-          renderer->main_buffer[x + y * renderer->window->width] = 0x00ff0000;
+        if (b_coords.x < 0 || b_coords.y < 0 || b_coords.z < 0)
+          continue;
+
+        float depth = (1.f / raster_coords[face.x].z) * b_coords.x +
+                      (1.f / raster_coords[face.y].z) * b_coords.y +
+                      (1.f / raster_coords[face.z].z) * b_coords.z;
+
+        float MAX_DEPTH = -2.f;
+
+        if (renderer->depth_buffer[x + y * renderer->window->width] < depth) {
+          renderer->main_buffer[x + y * renderer->window->width] =
+              interpolate_color(obj, face, b_coords);
+          renderer->depth_buffer[x + y * renderer->window->width] = depth;
         }
       }
     }
@@ -217,10 +247,14 @@ void draw_frame_diff(Renderer *renderer) {
   // After done drawing buffer we clear the old one immediately
   memset(renderer->main_buffer, 0,
          renderer->window->width * renderer->window->height * sizeof(uint32_t));
+  for (size_t i = 0; i < renderer->window->width * renderer->window->height;
+       i++) {
+    renderer->depth_buffer[i] = -FLT_MAX;
+  }
 }
 
 void draw_obj(Renderer *renderer, OBJ *obj) {
-  Vec2f *raster_coords = (Vec2f *)malloc(obj->n_vertices * sizeof(Vec2f));
+  Vec3f *raster_coords = (Vec3f *)malloc(obj->n_vertices * sizeof(Vec3f));
   set_projection_matrix(renderer->projection_matrix, renderer->camera);
   world_to_camera(renderer->world_to_camera, renderer->camera);
 

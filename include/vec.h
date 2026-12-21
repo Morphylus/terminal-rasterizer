@@ -34,6 +34,9 @@ typedef struct {
 bool mat4f_inv(Mat4f *out, const Mat4f *in);
 void mul_mat_vec4f(Vec4f *out, const Mat4f *mat, const Vec4f *vec);
 Vec3f normalize(const Vec3f in);
+Vec3f add(const Vec3f a, const Vec3f b);
 Vec3f sub(const Vec3f a, const Vec3f b);
 Vec3f cross(const Vec3f a, const Vec3f b);
+float dot(const Vec3f a, const Vec3f b);
+Vec3f scalar_mul(const Vec3f vec, const float s);
 Mat4f rotation_matrix(const Vec3f r, const Vec3f pos);
