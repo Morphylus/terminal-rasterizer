@@ -21,10 +21,10 @@ void terminit() {
 void resize(int i) {
   struct winsize ws;
   ioctl(1, TIOCGWINSZ, &ws);
-  // window.width = ws.ws_col;
-  // window.height = ws.ws_row * 2;
-  window.width = 80;
-  window.height = 80;
+  window.width = ws.ws_col;
+  window.height = ws.ws_row * 2;
+  // window.width = 80;
+  // window.height = 80;
 }
 
 void clean_up(int i) {

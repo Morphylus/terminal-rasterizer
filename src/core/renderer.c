@@ -52,11 +52,13 @@ void Renderer_Deinit(Renderer *renderer) {
   }
 }
 
-void set_projection_matrix(Mat4f *mat, const Camera *camera) {
+void set_projection_matrix(Mat4f *mat, const Camera *camera,
+                           const Window *window) {
+  float aspect = (float)window->width / (float)window->height;
   float scale = 1.f / tanf((camera->angle_of_view * 0.5) * (M_PI / 180.f));
   Vec4f *m = (Vec4f *)mat;
   m[0][0] = scale;
-  m[1][1] = -scale;
+  m[1][1] = -scale * aspect;
   m[2][2] = -camera->far_clip_plane /
             (camera->far_clip_plane - camera->near_clip_plane);
   m[2][3] = -(camera->far_clip_plane * camera->near_clip_plane) /
@@ -304,7 +306,8 @@ void draw_frame_diff(Renderer *renderer) {
 
 void draw_obj(Renderer *renderer, OBJ *obj) {
   Vec3f *raster_coords = (Vec3f *)malloc(obj->n_vertices * sizeof(Vec3f));
-  set_projection_matrix(renderer->projection_matrix, renderer->camera);
+  set_projection_matrix(renderer->projection_matrix, renderer->camera,
+                        renderer->window);
   world_to_camera(renderer->world_to_camera, renderer->camera);
 
   for (int i = 0; i < obj->n_vertices; i++) {

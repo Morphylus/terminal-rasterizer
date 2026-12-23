@@ -7,8 +7,6 @@
 
 typedef struct Camera {
   // All metric
-  float film_aperture_height;
-  float film_aperture_width;
   float angle_of_view;
   float near_clip_plane;
   float far_clip_plane;
@@ -49,5 +47,6 @@ typedef struct Renderer {
 Renderer *Renderer_Init(const Camera *camera, const Window *window);
 void Renderer_Deinit(Renderer *renderer);
 void draw_obj(Renderer *renderer, OBJ *obj);
-void set_projection_matrix(Mat4f *mat, const Camera *camera);
+void set_projection_matrix(Mat4f *mat, const Camera *camera,
+                           const Window *window);
 void look_at(Mat4f *mat, const Vec3f from, const Vec3f target, const Vec3f up);

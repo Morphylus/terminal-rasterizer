@@ -77,10 +77,7 @@ int main(int argc, char *argv[]) {
   const char *path = argv[1];
   OBJ *obj = OBJ_from_path(path);
 
-  Camera camera = {.film_aperture_height = 1.0,
-                   .film_aperture_width =
-                       (float)window.width / (float)window.height,
-                   .angle_of_view = 60.f,
+  Camera camera = {.angle_of_view = 60.f,
                    .far_clip_plane = 100.0,
                    .near_clip_plane = 0.1,
                    .position = {0.f, 0.f, 0.f},
