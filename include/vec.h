@@ -39,4 +39,8 @@ Vec3f sub(const Vec3f a, const Vec3f b);
 Vec3f cross(const Vec3f a, const Vec3f b);
 float dot(const Vec3f a, const Vec3f b);
 Vec3f scalar_mul(const Vec3f vec, const float s);
+Vec3f reflect(const Vec3f vec, const Vec3f normal);
+Vec3f negate(const Vec3f vec);
+Vec3f c_wise_mul(const Vec3f a, const Vec3f b);
+Vec3f c_wise_clamp(const Vec3f a, const float min, const float max);
 Mat4f rotation_matrix(const Vec3f r, const Vec3f pos);

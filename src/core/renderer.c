@@ -167,19 +167,41 @@ void draw_wire(const OBJ *obj, const Vec2i *raster_coords, Renderer *renderer) {
   }
 }
 
-uint32_t interpolate_color(const OBJ *obj, const Vec3i face,
-                           const Vec3f b_coords) {
+Vec3f interpolate_color(const OBJ *obj, const Vec3i face,
+                        const Vec3f b_coords) {
   Vec3f c0 = scalar_mul(obj->vertex_colors[face.x], b_coords.x);
   Vec3f c1 = scalar_mul(obj->vertex_colors[face.y], b_coords.y);
   Vec3f c2 = scalar_mul(obj->vertex_colors[face.z], b_coords.z);
 
-  Vec3f color_vec = add(add(c0, c1), c2);
-  return (uint8_t)color_vec.x << 24 | (uint8_t)color_vec.y << 16 |
-         (uint8_t)color_vec.z << 8;
+  return add(add(c0, c1), c2);
+}
+
+Vec3f interpolate_normal(const OBJ *obj, const Vec3i face,
+                         const Vec3f b_coords) {
+  Vec3f c0 = scalar_mul(obj->vertex_normals[face.x], b_coords.x);
+  Vec3f c1 = scalar_mul(obj->vertex_normals[face.y], b_coords.y);
+  Vec3f c2 = scalar_mul(obj->vertex_normals[face.z], b_coords.z);
+
+  return add(add(c0, c1), c2);
+}
+
+Vec3f interpolate_position(const OBJ *obj, const Vec3i face,
+                           const Vec3f b_coords) {
+  Vec3f c0 = scalar_mul(obj->vertices[face.x], b_coords.x);
+  Vec3f c1 = scalar_mul(obj->vertices[face.y], b_coords.y);
+  Vec3f c2 = scalar_mul(obj->vertices[face.z], b_coords.z);
+
+  return add(add(c0, c1), c2);
 }
 
 void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
                   Renderer *renderer) {
+  Vec3f light_pos = {.x = 3.f, .y = 3.f, .z = 3.f};
+  Vec3f light_color = {.x = 1, .y = 1, .z = 1};
+
+  float ambient_strength = 0.1f;
+  float specular_strength = 0.5f;
+
   for (int x = 0; x < renderer->window->width; x++) {
     for (int y = 0; y < renderer->window->height; y++) {
       for (int i = 0; i < obj->n_faces; i++) {
@@ -195,12 +217,37 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
                       raster_coords[face.y].z * b_coords.y +
                       raster_coords[face.z].z * b_coords.z;
 
-        uint32_t color = interpolate_color(obj, face, b_coords);
+        // Fragment info
+        Vec3f frag_pos = interpolate_position(obj, face, b_coords);
+        Vec3f frag_normal = normalize(interpolate_normal(obj, face, b_coords));
+        Vec3f object_color = interpolate_color(obj, face, b_coords);
+
+        // Ambient light
+        Vec3f ambient = scalar_mul(light_color, ambient_strength);
+
+        // Diffuse
+        Vec3f light_dir = normalize(sub(light_pos, frag_pos));
+        float diff = fmaxf(dot(frag_normal, light_dir), 0.f);
+        Vec3f diffuse = scalar_mul(light_color, diff);
+
+        // Specular
+        Vec3f view_pos = renderer->camera->position;
+        Vec3f view_dir = normalize(sub(view_pos, frag_pos));
+        Vec3f reflect_dir = reflect(negate(light_dir), frag_normal);
+        float spec = powf(fmaxf(dot(view_dir, reflect_dir), 0.f), 32.f);
+        Vec3f specular = scalar_mul(light_color, specular_strength * spec);
+
+        // Final color
+        Vec3f light = add(add(ambient, diffuse), specular);
+        Vec3f color = c_wise_clamp(c_wise_mul(light, object_color), 0.f, 255.f);
+
+        uint32_t frag_color = (uint8_t)color.x << 24 | (uint8_t)color.y << 16 |
+                              (uint8_t)color.z << 8;
 
         size_t index = x + y * renderer->window->width;
 
         if (renderer->depth_buffer[index] < depth) {
-          renderer->main_buffer[index] = color;
+          renderer->main_buffer[index] = frag_color;
           renderer->depth_buffer[index] = depth;
         }
       }

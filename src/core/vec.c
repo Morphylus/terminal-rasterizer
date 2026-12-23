@@ -92,8 +92,26 @@ Vec3f scalar_mul(const Vec3f vec, const float s) {
   return (Vec3f){.x = vec.x * s, .y = vec.y * s, .z = vec.z * s};
 }
 
+Vec3f c_wise_mul(const Vec3f a, const Vec3f b) {
+  return (Vec3f){.x = a.x * b.x, .y = a.y * b.y, .z = a.z * b.z};
+}
+
+Vec3f c_wise_clamp(const Vec3f a, const float min, const float max) {
+  return (Vec3f){.x = fmaxf(fminf(a.x, max), min),
+                 .y = fmaxf(fminf(a.y, max), min),
+                 .z = fmaxf(fminf(a.z, max), min)};
+}
+
 float dot(const Vec3f a, const Vec3f b) {
   return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+Vec3f reflect(const Vec3f vec, const Vec3f normal) {
+  return sub(vec, scalar_mul(normal, 2.f * dot(vec, normal)));
+}
+
+Vec3f negate(const Vec3f vec) {
+  return (Vec3f){.x = -vec.x, .y = -vec.y, .z = -vec.z};
 }
 
 Mat4f rotation_matrix(const Vec3f r, const Vec3f pos) {
