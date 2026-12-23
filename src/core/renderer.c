@@ -196,7 +196,7 @@ Vec3f interpolate_position(const OBJ *obj, const Vec3i face,
 
 void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
                   Renderer *renderer) {
-  Vec3f light_pos = {.x = 3.f, .y = 3.f, .z = 3.f};
+  Vec3f light_pos = {.x = 4.f, .y = 4.f, .z = 4.f};
   Vec3f light_color = {.x = 1, .y = 1, .z = 1};
 
   float ambient_strength = 0.1f;
@@ -239,10 +239,11 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
 
         // Final color
         Vec3f light = add(add(ambient, diffuse), specular);
-        Vec3f color = c_wise_clamp(c_wise_mul(light, object_color), 0.f, 255.f);
+        Vec3f color = c_wise_clamp(c_wise_mul(light, object_color), 0.f, 1.f);
 
-        uint32_t frag_color = (uint8_t)color.x << 24 | (uint8_t)color.y << 16 |
-                              (uint8_t)color.z << 8;
+        uint32_t frag_color = (uint8_t)(color.x * 255) << 24 |
+                              (uint8_t)(color.y * 255) << 16 |
+                              (uint8_t)(color.z * 255) << 8;
 
         size_t index = x + y * renderer->window->width;
 

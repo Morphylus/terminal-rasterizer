@@ -33,8 +33,8 @@ OBJ *OBJ_from_path(const char *path) {
 
   size_t n_vertices = 0;
   size_t n_faces = 0;
-  size_t n_vn = 0;
-  size_t n_vc = 0;
+  size_t n_vertex_normals = 0;
+  size_t n_vertex_colors = 0;
   size_t size_v = START_CAPACITY;
   size_t size_f = START_CAPACITY;
   size_t size_vn = START_CAPACITY;
@@ -57,20 +57,20 @@ OBJ *OBJ_from_path(const char *path) {
 
       if (t == 'n') {
         sscanf(line, "%*s %f %f %f %*s", &x, &y, &z);
-        if (n_vertices == size_vn) {
+        if (n_vertex_normals == size_vn) {
           vertex_normals =
               (Vec3f *)realloc(vertex_normals, (size_vn *= 2) * sizeof(Vec3f));
         }
-        vertex_normals[n_vn++] = (Vec3f){x, y, z};
+        vertex_normals[n_vertex_normals++] = (Vec3f){x, y, z};
       }
 
       if (t == 'c') {
         sscanf(line, "%*s %f %f %f %*s", &x, &y, &z);
-        if (n_vc == size_vc) {
+        if (n_vertex_colors == size_vc) {
           vertex_colors =
-              (Vec3f *)realloc(vertex_normals, (size_vn *= 2) * sizeof(Vec3f));
+              (Vec3f *)realloc(vertex_colors, (size_vc *= 2) * sizeof(Vec3f));
         }
-        vertex_colors[n_vc++] = (Vec3f){x, y, z};
+        vertex_colors[n_vertex_colors++] = (Vec3f){x, y, z};
       }
 
       if (t == 'f') {
