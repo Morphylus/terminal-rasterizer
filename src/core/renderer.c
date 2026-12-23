@@ -142,12 +142,12 @@ void draw_line(const Vec2i *raster_coords, uint32_t *image_buffer, Vec2i p0,
   }
 }
 
-float edge_function(const Vec3f *v0, const Vec3f *v1, const Vec3f *p) {
-  return (p->x - v0->x) * (v1->y - v0->y) - (p->y - v0->y) * (v1->x - v0->x);
+float edge_function(const Vec3f v0, const Vec3f v1, const Vec3f p) {
+  return (p.x - v0.x) * (v1.y - v0.y) - (p.y - v0.y) * (v1.x - v0.x);
 }
 
-Vec3f barycentric_coordinates(const Vec3f *v0, const Vec3f *v1, const Vec3f *v2,
-                              const Vec3f *p) {
+Vec3f barycentric_coordinates(const Vec3f v0, const Vec3f v1, const Vec3f v2,
+                              const Vec3f p) {
   float area = edge_function(v0, v1, v2);
   float w0 = edge_function(v1, v2, p);
   float w1 = edge_function(v2, v0, p);
@@ -207,22 +207,26 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
   for (int x = 0; x < renderer->window->width; x++) {
     for (int y = 0; y < renderer->window->height; y++) {
       for (int i = 0; i < obj->n_faces; i++) {
-        Vec3i face = obj->face_indices[i];
+        Vec3i face_vertices = obj->face_indices[i];
+        Vec3i face_normals = obj->face_normals_indices[i];
         Vec3f b_coords = barycentric_coordinates(
-            &raster_coords[face.x], &raster_coords[face.y],
-            &raster_coords[face.z], &(Vec3f){.x = x, .y = y, .z = 0.f});
+            raster_coords[face_vertices.x], raster_coords[face_vertices.y],
+            raster_coords[face_vertices.z], (Vec3f){.x = x, .y = y, .z = 0.f});
 
         if (b_coords.x < 0 || b_coords.y < 0 || b_coords.z < 0)
           continue;
 
-        float depth = raster_coords[face.x].z * b_coords.x +
-                      raster_coords[face.y].z * b_coords.y +
-                      raster_coords[face.z].z * b_coords.z;
+        float depth = raster_coords[face_vertices.x].z * b_coords.x +
+                      raster_coords[face_vertices.y].z * b_coords.y +
+                      raster_coords[face_vertices.z].z * b_coords.z;
 
         // Fragment info
-        Vec3f frag_pos = interpolate_position(obj, face, b_coords);
-        Vec3f frag_normal = normalize(interpolate_normal(obj, face, b_coords));
-        Vec3f object_color = interpolate_color(obj, face, b_coords);
+        Vec3f frag_pos = interpolate_position(obj, face_vertices, b_coords);
+        Vec3f frag_normal =
+            normalize(interpolate_normal(obj, face_normals, b_coords));
+        Vec3f object_color =
+            obj->n_vc == 0 ? (Vec3f){0.8f, 0.8f, 0.8f}
+                           : interpolate_color(obj, face_vertices, b_coords);
 
         // Ambient light
         Vec3f ambient = scalar_mul(light_color, ambient_strength);

@@ -82,7 +82,7 @@ int main(int argc, char *argv[]) {
                    .near_clip_plane = 0.1,
                    .position = {0.f, 0.f, 0.f},
                    .up = {0.f, 1.f, 0.f},
-                   .look_at = {0.f, 0.f, 0.f}};
+                   .look_at = {0.f, 1.5f, 0.f}};
 
   Renderer *renderer = Renderer_Init(&camera, &window);
 
@@ -90,7 +90,7 @@ int main(int argc, char *argv[]) {
 
   long long frame_time_us = (long long)(1000 * 1000 / fps);
   long long last_frame_time = get_time_us();
-  float radius = 2.f;
+  float radius = 6.f;
   float theta = M_PI / 2;
   float phi = 0.f;
   float speed = 1.5f;
