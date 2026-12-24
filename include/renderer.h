@@ -5,6 +5,12 @@
 #include <stdint.h>
 #include <stdlib.h>
 
+typedef struct FrameTimeBuffer {
+  float *frame_times;
+  size_t buffer_size;
+  size_t buffer_capacity;
+} FrameTimeBuffer;
+
 typedef struct Camera {
   // All metric
   float angle_of_view;
@@ -47,6 +53,8 @@ typedef struct Renderer {
 Renderer *Renderer_Init(const Camera *camera, const Window *window);
 void Renderer_Deinit(Renderer *renderer);
 void draw_obj(Renderer *renderer, OBJ *obj);
+void draw_frame_time(const Renderer *renderer,
+                     FrameTimeBuffer *frame_time_buffer, float elapsed);
 void set_projection_matrix(Mat4f *mat, const Camera *camera,
                            const Window *window);
 void look_at(Mat4f *mat, const Vec3f from, const Vec3f target, const Vec3f up);

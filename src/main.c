@@ -11,6 +11,8 @@
 
 Window window;
 
+#define FRAME_TIMES_BUFFER_CAPACITY 40
+
 typedef struct KeyboardInputHandler {
   long long first_press_time;
   long long key_hit_time;
@@ -95,6 +97,14 @@ int main(int argc, char *argv[]) {
   float phi = 0.f;
   float speed = 1.5f;
 
+  float *frame_times =
+      (float *)malloc(FRAME_TIMES_BUFFER_CAPACITY * sizeof(float));
+
+  FrameTimeBuffer ft_buffer =
+      (FrameTimeBuffer){.frame_times = frame_times,
+                        .buffer_capacity = FRAME_TIMES_BUFFER_CAPACITY,
+                        .buffer_size = 0};
+
   for (;;) {
     long long now = get_time_us();
     float dt = (float)(now - last_frame_time) / 1000000.f;
@@ -129,8 +139,8 @@ int main(int argc, char *argv[]) {
     camera.position.y = radius * cosf(theta);
 
     draw_obj(renderer, obj);
-
     long long elapsed = get_time_us() - now;
+    draw_frame_time(renderer, &ft_buffer, elapsed);
     if (elapsed < frame_time_us)
       usleep((useconds_t)(frame_time_us - elapsed));
   }

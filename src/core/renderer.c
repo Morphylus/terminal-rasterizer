@@ -327,6 +327,33 @@ void draw_frame_diff(Renderer *renderer) {
   }
 }
 
+void draw_frame_time(const Renderer *renderer, FrameTimeBuffer *ft_buffer,
+                     float elapsed) {
+  if (ft_buffer->buffer_size < ft_buffer->buffer_capacity) {
+    ft_buffer->frame_times[ft_buffer->buffer_size++] = elapsed;
+  } else {
+    for (int i = ft_buffer->buffer_capacity - 1; i > 0; i--) {
+      ft_buffer->frame_times[i] = ft_buffer->frame_times[i - 1];
+    }
+    ft_buffer->frame_times[0] = elapsed;
+  }
+
+  float sum = 0;
+  for (int i = 0; i < ft_buffer->buffer_size; i++) {
+    sum += ft_buffer->frame_times[i];
+  }
+  sum /= ft_buffer->buffer_size;
+
+  printf("\x1B[%i;%iH", 0, 0);
+  printf("\x1B[48;2;%i;%i;%im", 0, 255, 0);
+  printf("\x1B[38;2;%i;%i;%im", 0, 0, 0);
+  printf("Current frame time: %.2f us Average frame time: %.2f us", elapsed,
+         sum);
+  printf("\x1B[48;2;%i;%i;%im", 0, 0, 0);
+  printf("\x1B[38;2;%i;%i;%im", 0, 0, 0);
+  printf("           ");
+}
+
 void draw_obj(Renderer *renderer, OBJ *obj) {
   Vec3f *raster_coords = (Vec3f *)malloc(obj->n_vertices * sizeof(Vec3f));
   set_projection_matrix(renderer->projection_matrix, renderer->camera,
