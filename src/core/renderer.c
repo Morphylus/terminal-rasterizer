@@ -226,6 +226,15 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
     const Vec3i face_vertices = obj->face_indices[f];
     const Vec3i face_normals = obj->face_normals_indices[f];
 
+    // Back face culling
+    const Vec3f fn = normalize(cross(
+        sub(obj->vertices[face_vertices.z], obj->vertices[face_vertices.x]),
+        sub(obj->vertices[face_vertices.y], obj->vertices[face_vertices.x])));
+
+    if (dot(sub(obj->vertices[face_vertices.x], renderer->camera->position),
+            fn) < 0)
+      continue;
+
     for (int x = box.min_x; x < box.max_x; x++) {
       for (int y = box.min_y; y < box.max_y; y++) {
         Vec3f b_coords = barycentric_coordinates(
