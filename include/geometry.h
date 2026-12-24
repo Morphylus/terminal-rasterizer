@@ -16,5 +16,13 @@ typedef struct {
   size_t n_vc;
 } OBJ;
 
+typedef struct {
+  float min_x;
+  float max_x;
+  float min_y;
+  float max_y;
+} BBox;
+
+bool contains(const BBox box, Vec3f point);
 OBJ *OBJ_from_path(const char *path);
 void OBJ_Deinit(OBJ *obj);

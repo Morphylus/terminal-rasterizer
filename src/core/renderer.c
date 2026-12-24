@@ -1,4 +1,5 @@
 #include "renderer.h"
+#include "geometry.h"
 #include "vec.h"
 #include <float.h>
 #include <math.h>
@@ -196,6 +197,19 @@ Vec3f interpolate_position(const OBJ *obj, const Vec3i face,
   return add(add(c0, c1), c2);
 }
 
+BBox get_face_bbox(const Vec3i face, const Vec3f *raster_coords) {
+  Vec3f v0 = raster_coords[face.x];
+  Vec3f v1 = raster_coords[face.y];
+  Vec3f v2 = raster_coords[face.z];
+
+  float x_min = fminf(v0.x, fminf(v1.x, v2.x));
+  float y_min = fminf(v0.y, fminf(v1.y, v2.y));
+  float x_max = fmaxf(v0.x, fmaxf(v1.x, v2.x));
+  float y_max = fmaxf(v0.y, fmaxf(v1.y, v2.y));
+
+  return (BBox){.min_x = x_min, .max_x = x_max, .min_y = y_min, .max_y = y_max};
+}
+
 void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
                   Renderer *renderer) {
   Vec3f light_pos = {.x = 4.f, .y = 4.f, .z = 4.f};
@@ -209,6 +223,11 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
       for (int i = 0; i < obj->n_faces; i++) {
         Vec3i face_vertices = obj->face_indices[i];
         Vec3i face_normals = obj->face_normals_indices[i];
+
+        if (!contains(get_face_bbox(face_vertices, raster_coords),
+                      (Vec3f){.x = x, .y = y, .z = 0.f}))
+          continue;
+
         Vec3f b_coords = barycentric_coordinates(
             raster_coords[face_vertices.x], raster_coords[face_vertices.y],
             raster_coords[face_vertices.z], (Vec3f){.x = x, .y = y, .z = 0.f});

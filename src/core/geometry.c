@@ -7,6 +7,11 @@
 #define START_CAPACITY 8
 #define LINE_BUFFER_CAPACITY 128
 
+bool contains(const BBox box, const Vec3f point) {
+  return box.min_x <= point.x && box.max_x >= point.x && box.min_y <= point.y &&
+         box.max_y >= point.y;
+}
+
 void OBJ_Deinit(OBJ *obj) {
   if (obj != NULL) {
     free(obj->vertex_normals);
