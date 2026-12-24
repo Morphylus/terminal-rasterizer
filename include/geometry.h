@@ -17,10 +17,10 @@ typedef struct {
 } OBJ;
 
 typedef struct {
-  float min_x;
-  float max_x;
-  float min_y;
-  float max_y;
+  uint32_t min_x;
+  uint32_t max_x;
+  uint32_t min_y;
+  uint32_t max_y;
 } BBox;
 
 bool contains(const BBox box, Vec3f point);

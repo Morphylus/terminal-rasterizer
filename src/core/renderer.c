@@ -207,7 +207,10 @@ BBox get_face_bbox(const Vec3i face, const Vec3f *raster_coords) {
   float x_max = fmaxf(v0.x, fmaxf(v1.x, v2.x));
   float y_max = fmaxf(v0.y, fmaxf(v1.y, v2.y));
 
-  return (BBox){.min_x = x_min, .max_x = x_max, .min_y = y_min, .max_y = y_max};
+  return (BBox){.min_x = (uint32_t)floor(x_min),
+                .max_x = (uint32_t)ceil(x_max),
+                .min_y = (uint32_t)floor(y_min),
+                .max_y = (uint32_t)ceil(y_max)};
 }
 
 void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
@@ -218,16 +221,13 @@ void draw_surface(const OBJ *obj, const Vec3f *raster_coords,
   float ambient_strength = 0.1f;
   float specular_strength = 0.5f;
 
-  for (int x = 0; x < renderer->window->width; x++) {
-    for (int y = 0; y < renderer->window->height; y++) {
-      for (int i = 0; i < obj->n_faces; i++) {
-        Vec3i face_vertices = obj->face_indices[i];
-        Vec3i face_normals = obj->face_normals_indices[i];
+  for (int f = 0; f < obj->n_faces; f++) {
+    const BBox box = get_face_bbox(obj->face_indices[f], raster_coords);
+    const Vec3i face_vertices = obj->face_indices[f];
+    const Vec3i face_normals = obj->face_normals_indices[f];
 
-        if (!contains(get_face_bbox(face_vertices, raster_coords),
-                      (Vec3f){.x = x, .y = y, .z = 0.f}))
-          continue;
-
+    for (int x = box.min_x; x < box.max_x; x++) {
+      for (int y = box.min_y; y < box.max_y; y++) {
         Vec3f b_coords = barycentric_coordinates(
             raster_coords[face_vertices.x], raster_coords[face_vertices.y],
             raster_coords[face_vertices.z], (Vec3f){.x = x, .y = y, .z = 0.f});

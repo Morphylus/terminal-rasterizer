@@ -95,52 +95,44 @@ int main(int argc, char *argv[]) {
   float phi = 0.f;
   float speed = 1.5f;
 
-  // for (;;) {
-  //   long long now = get_time_us();
-  //   float dt = (float)(now - last_frame_time) / 1000000.f;
-  //   last_frame_time = now;
-  //
-  //   handle_events(&event_handler);
-  //
-  //   if (event_handler.is_pressed) {
-  //     switch (event_handler.ch) {
-  //     case 'W':
-  //       theta -= speed * dt;
-  //       break;
-  //     case 'S':
-  //       theta += speed * dt;
-  //       break;
-  //     case 's':
-  //       radius += speed * dt;
-  //       break;
-  //     case 'w':
-  //       radius -= speed * dt;
-  //       break;
-  //     case 'a':
-  //       phi -= speed * dt;
-  //       break;
-  //     case 'd':
-  //       phi += speed * dt;
-  //       break;
-  //     }
-  //   }
-  //   camera.position.z = radius * sinf(theta) * cosf(phi);
-  //   camera.position.x = radius * sinf(theta) * sinf(phi);
-  //   camera.position.y = radius * cosf(theta);
-  //
-  //   draw_obj(renderer, obj);
-  //
-  //   long long elapsed = get_time_us() - now;
-  //   if (elapsed < frame_time_us)
-  //     usleep((useconds_t)(frame_time_us - elapsed));
-  // }
-
-  camera.position.z = radius * sinf(theta) * cosf(phi);
-  camera.position.x = radius * sinf(theta) * sinf(phi);
-  camera.position.y = radius * cosf(theta);
-  draw_obj(renderer, obj);
-
   for (;;) {
+    long long now = get_time_us();
+    float dt = (float)(now - last_frame_time) / 1000000.f;
+    last_frame_time = now;
+
+    handle_events(&event_handler);
+
+    if (event_handler.is_pressed) {
+      switch (event_handler.ch) {
+      case 'W':
+        theta -= speed * dt;
+        break;
+      case 'S':
+        theta += speed * dt;
+        break;
+      case 's':
+        radius += speed * dt;
+        break;
+      case 'w':
+        radius -= speed * dt;
+        break;
+      case 'a':
+        phi -= speed * dt;
+        break;
+      case 'd':
+        phi += speed * dt;
+        break;
+      }
+    }
+    camera.position.z = radius * sinf(theta) * cosf(phi);
+    camera.position.x = radius * sinf(theta) * sinf(phi);
+    camera.position.y = radius * cosf(theta);
+
+    draw_obj(renderer, obj);
+
+    long long elapsed = get_time_us() - now;
+    if (elapsed < frame_time_us)
+      usleep((useconds_t)(frame_time_us - elapsed));
   }
 
   OBJ_Deinit(obj);
